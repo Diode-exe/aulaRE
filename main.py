@@ -1,4 +1,5 @@
 import hid
+import time
 
 VID = 0x38A6
 PID = 0x28F1
@@ -22,25 +23,55 @@ for page in range(9):
     leds_off = bytes([0x00, 0x00, 0x00, 0x00]) * 15
     d.write(header + leds_off)
 
-# Send 9 pages (0x00 to 0x08) with leading Report ID 0x00 (65 bytes total!)
-for page in range(9):
-    header = bytes([0x00, 0x05, 0x04, 0x00, page])  # Report ID 0x00 + 05 04 00 <page>
-    # green blue red
-    # the 4 0xFF doesn't seem to do anything
-    for b in range(15):
-        full_leds = bytearray(15 * 4)
-        full_leds[b * 4:b * 4 + 4] = bytes([0x00, 0xFF, 0x00, 0xFF])
-        written = d.write(header + full_leds)
-        which_key = input("Which key lit up? Press Enter for none ")
-        if which_key:
-            key_byte_map[which_key] = (page, b)
-        else:
-            key_byte_map[which_key] = None
-    # print(f"Key byte map so far: {key_byte_map}")
-        
+page_byte_map = {'': None, '`': (3, 11), '1': (1, 7), '2': (1, 8), '3': (1, 9), '4': (1, 10), '5': (1, 11), '6': (1, 12), '7': (1, 13), '8': (1, 14), '9': (2, 0), '0': (2, 1), '-': (2, 2), '=': (2, 3), '\t': (2, 12), 'q': (2, 13), 'w': (2, 14), 'e': (3, 0), 'r': (3, 1), 't': (3, 2), 'y': (3, 3), 'u': (3, 4), 'i': (3, 5), 'o': (3, 6), 'p': (3, 7), '[': (3, 8), ']': (3, 9), '\\': (3, 10), 'a': (4, 4), 's': (4, 5), 'd': (4, 6), 'f': (4, 7), 'g': (4, 8), 'h': (4, 9), 'j': (4, 10), 'k': (4, 11), 'l': (4, 12), ';': (4, 13), "'": (5, 0), 'z': (5, 11), 'x': (5, 12), 'c': (5, 13), 'v': (5, 14), 'b': (6, 0), 'n': (6, 1), 'm': (6, 2), ',': (6, 3), '.': (6, 4), '/': (6, 7), ' ': (7, 14)}
 
-    print(f"Page {page}: wrote {written} bytes")
+keys_to_flash = input("Which keys to light up (comma separated) ").split(',')
+
+# for key in keys_to_flash:
+#     if key in page_byte_map:
+#         page, byte = page_byte_map[key]
+#         header = bytes([0x00, 0x05, 0x04, 0x00, page])
+#         leds_off = bytes([0x00, 0x00, 0x00, 0x00]) * 15
+#         leds_on = bytearray(leds_off)
+#         leds_on[byte * 4:byte * 4 + 4] = bytes([0x00, 0xFF, 0x00, 0xFF])
+#         d.write(header + leds_on)
+
+for key in keys_to_flash:
+    for current_page in range(9):
+        header = bytes([0x00, 0x05, 0x04, 0x00, current_page])  # Report ID 0x00 + 05 04 00 <page>
+        if key in page_byte_map and page_byte_map[key] is not None:
+            page, byte = page_byte_map[key]
+            if page == current_page:
+                leds_off = bytes([0x00, 0x00, 0x00, 0x00]) * 15
+                leds_on = bytearray(leds_off)
+                leds_on[byte * 4:byte * 4 + 4] = bytes([0x00, 0xFF, 0x00, 0xFF])
+                d.write(header + leds_on)
+                time.sleep(1)
+            # leds_off = bytes([0x00, 0x00, 0x00, 0x00]) * 15
+            # leds_on = bytearray(leds_off)
+            # leds_on[byte * 4:byte * 4 + 4] = bytes([0x00, 0xFF, 0x00, 0xFF])
+            # d.write(header + leds_on)
+
+
+# Send 9 pages (0x00 to 0x08) with leading Report ID 0x00 (65 bytes total!)
+# for page in range(9):
+#     header = bytes([0x00, 0x05, 0x04, 0x00, page])  # Report ID 0x00 + 05 04 00 <page>
+#     # green blue red
+#     # the 4 0xFF doesn't seem to do anything
+#     for b in range(15):
+#         full_leds = bytearray(15 * 4)
+#         full_leds[b * 4:b * 4 + 4] = bytes([0x00, 0xFF, 0x00, 0xFF])
+#         written = d.write(header + full_leds)
+#         which_key = input("Which key lit up? Press Enter for none ")
+#         if which_key:
+#             key_byte_map[which_key] = (page, b)
+#         else:
+#             key_byte_map[which_key] = None
+#     # print(f"Key byte map so far: {key_byte_map}")
+
+
+#     print(f"Page {page}: wrote {written} bytes")
 
 
 d.close()
-print(f"Final key byte map: {key_byte_map}")
+# print(f"Final key byte map: {key_byte_map}")
